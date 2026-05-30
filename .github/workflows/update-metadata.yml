@@ -1,0 +1,48 @@
+name: Update Metadata
+
+on:
+  push:
+    branches:
+      - main
+    # Chỉ chạy Workflow này khi có sự thay đổi ở các file ảnh hoặc file code script
+    paths:
+      - '**/*.jpg'
+      - '**/*.jpeg'
+      - '**/*.png'
+      - '**/*.webp'
+      - 'generate_metadata.js'
+
+permissions:
+  contents: write
+
+jobs:
+  update-metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          
+      - name: Run metadata generator
+        run: node generate_metadata.js
+        
+      - name: Commit and push changes
+        run: |
+          # Thiết lập danh tính cho con bot của GitHub Actions
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          
+          # Thêm các file metadata.json mới được tạo/chỉnh sửa
+          git add '*/metadata.json'
+          
+          # Kiểm tra nếu có sự thay đổi thì mới commit và push
+          if ! git diff --staged --quiet; then
+            git commit -m "chore: auto-update metadata.json [skip ci]"
+            git push
+          else
+            echo "No metadata changes detected."
+          fi
